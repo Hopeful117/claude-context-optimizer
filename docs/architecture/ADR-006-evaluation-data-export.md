@@ -1,6 +1,6 @@
 # ADR-006 — Evaluation Data Persistence and User-Triggered Export
 
-- Status: **Proposed** (awaiting human approval)
+- Status: **Accepted** (approved by Ludo, 2026-12-28)
 - Date: 2026-12-28
 - Supersedes: —
 - Related: ADR-001 (integration boundary), ADR-002 (privacy), ADR-005 §5–§7 (evaluation data policy), ES-016 §6.2 Option C, ES-018
@@ -24,6 +24,10 @@ ES-016 deferred the export (Option C) until an ADR covers its data flow, because
 Each evaluation entry, and each later annotation, is also written to `$.store` under the key `eval-log`, with the same fields and the same 200-entry cap as `evalAtom`. The export and the "Evaluation Data" section read this log. `evalAtom` remains the reactive copy that redraws the pane, and is reloaded from the store when a session starts or is reset.
 
 Writes use `{ ifVersion }` with a bounded retry, because two sessions can write at once. `$.store` is a local JSON file under `~/.claude/plugins/store/`, removed after `cleanupPeriodDays` without use. This adds no collected field.
+
+Versioned `$.store` calls and `ifVersion` on `$.fs.write` require Claude Code 2.1.333 or later. On an older version the log stays session-only and the export reports a failure.
+
+A stored value in a format this version does not know is never overwritten.
 
 Entries lost before this change cannot be recovered.
 

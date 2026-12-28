@@ -1,10 +1,10 @@
 # ES-018 — Evaluation Data Persistence and Export
 
-- Status: **Gates 1 and 2 — Awaiting Human Approval**
+- Status: **Implemented — Pending Review** (Gates 1 and 2 approved 2026-12-28)
 - Date: 2026-12-28
 - Base: `main` (`8b30bc5` — ES-017, v1.0.5)
 - Version target: `1.0.6`
-- Governing ADR: ADR-006 (Proposed)
+- Governing ADR: ADR-006 (Accepted)
 
 ---
 
@@ -44,3 +44,4 @@ Keep evaluation entries across sessions, then let the user export them to a loca
 
 - Repository Analysis: `docs/stories/ES-018-repository-analysis.md`
 - Implementation Plan: `docs/stories/ES-018-implementation-plan.md`
+- Engineering Report: `docs/stories/ES-018-engineering-report.md`

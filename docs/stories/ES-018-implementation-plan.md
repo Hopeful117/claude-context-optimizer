@@ -2,7 +2,7 @@
 
 - Story: `docs/stories/ES-018-eval-data-export.md`
 - Date: 2026-12-28
-- Status: **Gate 2 — Awaiting Human Approval**
+- Status: **Gate 2 — Approved** (2026-12-28)
 
 ---
 
@@ -17,7 +17,7 @@
 ## D0 — Persistence
 
 - Functions take injected `get` and `set` calls. A write reads the log, applies the change, and writes with `ifVersion`, with at most 3 attempts.
-- `session.start` and the existing `session.end` reset path reload `evalAtom` from the store. The `/branch` reset is covered through `classic.SessionStart`, as the documentation recommends.
+- `session.start` reloads `evalAtom` from the store. The `/clear`, `/resume` and `/branch` resets are covered through `classic.SessionStart`, as the documentation recommends.
 - The compaction index is one more than the highest stored index for that session, which fixes F2.
 - In `session.compact`, the store write happens after `next()`, inside the existing guarded block.
 

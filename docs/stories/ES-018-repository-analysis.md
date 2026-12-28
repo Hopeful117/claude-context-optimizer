@@ -3,7 +3,7 @@
 - Story: `docs/stories/ES-018-eval-data-export.md`
 - Date: 2026-12-28
 - Base commit: `8b30bc5` (v1.0.5)
-- Status: **Gate 1 — Awaiting Human Approval**
+- Status: **Gate 1 — Approved** (2026-12-28)
 
 ---
 

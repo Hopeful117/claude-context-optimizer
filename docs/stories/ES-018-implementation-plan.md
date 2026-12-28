@@ -8,10 +8,18 @@
 
 | File | Change |
 |---|---|
+| `src/eval/eval-store.ts` and its test | New: read, append, annotate and cap the stored log |
 | `src/export/eval-export.ts` | New: `buildEvalExport`, `exportFileName`, `runEvalExport` |
 | `src/export/eval-export.test.ts` | New: unit tests |
-| `hooks/register.tsx` | One import, one press handler, one button |
+| `hooks/register.tsx` | Persist in the compaction and annotation handlers, reload at session start and reset, export handler and button |
 | `.claude-plugin/plugin.json`, `AGENTS.md`, `docs/roadmap.md`, `docs/architecture/README.md` | Version 1.0.6 and documentation |
+
+## D0 — Persistence
+
+- Functions take injected `get` and `set` calls. A write reads the log, applies the change, and writes with `ifVersion`, with at most 3 attempts.
+- `session.start` and the existing `session.end` reset path reload `evalAtom` from the store. The `/branch` reset is covered through `classic.SessionStart`, as the documentation recommends.
+- The compaction index is one more than the highest stored index for that session, which fixes F2.
+- In `session.compact`, the store write happens after `next()`, inside the existing guarded block.
 
 ## D1 — Pure functions
 
@@ -24,9 +32,9 @@
 
 ## D3 — Pane
 
-The handler passes `$` calls to `runEvalExport`, then shows the path or the failure with `$.ui.toast`, itself guarded. The log is read again at press time, so the file does not depend on the last render. No atom or shape changes.
+The handler passes `$` calls to `runEvalExport`, then shows the path or the failure with `$.ui.toast`, itself guarded. The log is read again at press time, so the file does not depend on the last render. No shape changes.
 
-`hooks/register.tsx` is also being touched by the work on pending manual validations, so the change there stays minimal.
+PR #26 also edits the `session.compact` handler and the buttons. This work starts from `main` and is reconciled with it once it merges.
 
 ## D4 — Tests
 
@@ -35,9 +43,10 @@ The handler passes `$` calls to `runEvalExport`, then shows the path or the fail
 3. Order, `precompute` entries, null values, unreadable `compactionId` and unknown triggers.
 4. Empty log and 200-entry log.
 5. File name format.
-6. Failures: read error, missing home, write error, and file already present.
+6. Persistence: append, annotate, cap, version conflict, store failure, reload, index after a restart.
+7. Failures: read error, missing home, write error, and file already present.
 
 ## D5 — Verification
 
 - `claude plugin test .` and a TypeScript check on a machine where mods load.
-- Manual, in Claude Desktop: the button appears with data, the file is created, the message is visible.
+- Manual, in Claude Desktop: entries survive a restart and `/clear`, the button appears with data, the file is created, the message is visible.

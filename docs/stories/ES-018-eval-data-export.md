@@ -1,4 +1,4 @@
-# ES-018 — Evaluation Data Export
+# ES-018 — Evaluation Data Persistence and Export
 
 - Status: **Gates 1 and 2 — Awaiting Human Approval**
 - Date: 2026-12-28
@@ -10,10 +10,11 @@
 
 ## Objective
 
-Let the user export the raw `evalAtom` entries to a local JSON file from the pane, so the ES-016 analysis can be reproduced outside the plugin. This is Option C, deferred by ES-016 until a data-flow ADR exists.
+Keep evaluation entries across sessions, then let the user export them to a local JSON file from the pane, so the ES-016 analysis can be reproduced outside the plugin. This is Option C, deferred by ES-016 until a data-flow ADR exists.
 
 ## In scope
 
+0. Persist the evaluation log in `$.store`. Today it is lost when the session ends.
 1. An "Export JSON" button in the "Evaluation Data" section.
 2. A pure function that builds the export from an allowlist of fields.
 3. A fail-open export function, tested with injected dependencies.
@@ -22,19 +23,21 @@ Let the user export the raw `evalAtom` entries to a local JSON file from the pan
 ## Out of scope
 
 - Import, automatic export, clipboard, CSV, or export of `historyAtom`.
-- Any change to `evalAtom`, `paneAtom`, their shapes, or data collection.
+- Any new collected field, or any change to atom shapes.
+- Persistence of `prefsAtom`, which has the same defect (Repository Analysis F4).
 - Verdict computation.
 
 ## Acceptance Criteria
 
 | # | Criterion |
 |---|---|
-| AC-1 | The button is shown only when `evalAtom` has at least one entry |
+| AC-0 | Entries and annotations survive session end, `/clear` and `/resume`, and a store failure never blocks compaction |
+| AC-1 | The button is shown only when the log has at least one entry |
 | AC-2 | One press writes one new file at the ADR-006 location and never overwrites a file |
 | AC-3 | The file holds only the ADR-006 fields; no raw session ID and no unknown field appears in it |
 | AC-4 | All entries are exported in order, `precompute` included |
 | AC-5 | The export makes no network, process, MCP, model or clipboard call |
-| AC-6 | Each failure (read, home, write) is caught and reported, and leaves `evalAtom` unchanged |
+| AC-6 | Each failure (read, home, write) is caught and reported, and leaves the log unchanged |
 | AC-7 | TypeScript compiles without error and `claude plugin test .` passes |
 
 ## Workflow Documents

@@ -9,6 +9,6 @@ Status values: **Proposed**, **Accepted**, **Superseded**, **Rejected**.
 | [ADR-003](ADR-003-advisory-first.md) | Accepted | Advisory-only V1, orchestrator as future vision |
 | [ADR-004](ADR-004-user-controlled-compaction-intelligence.md) | Accepted | User-controlled compaction guidance |
 | [ADR-005](ADR-005-evaluation-data-policy.md) | Accepted | Evaluation data policy |
-| [ADR-006](ADR-006-evaluation-data-export.md) | Proposed | User-triggered evaluation data export |
+| [ADR-006](ADR-006-evaluation-data-export.md) | Proposed | Evaluation data persistence and user-triggered export |
 
 Accepted decisions capture product constraints. Technology choices explicitly marked provisional remain subject to verification.

@@ -1,4 +1,4 @@
-# ADR-006 — User-Triggered Evaluation Data Export
+# ADR-006 — Evaluation Data Persistence and User-Triggered Export
 
 - Status: **Proposed** (awaiting human approval)
 - Date: 2026-12-28
@@ -9,19 +9,29 @@
 
 ## Context
 
-ADR-005 §5 states that the evaluation dataset "can be inspected, exported, and re-analyzed at any point". Inspection exists since ES-017, as aggregates only. Export does not: `evalAtom` lives in `$.store`, which no external script can read, and it drops its oldest entries beyond 200.
+ADR-005 §5 states that the evaluation dataset "can be inspected, exported, and re-analyzed at any point". Inspection exists since ES-017, as aggregates only. Export does not.
 
-ES-016 deferred the export (Option C) until an ADR covers its data flow, because the data leaves the plugin boundary. This is that ADR. It decides what leaves, where it goes, when, and what happens on failure.
+The data also does not last. ADR-005 and ES-016 §6.3 assume `evalAtom` persists in `$.store`. The code never calls `$.store`: `evalAtom` is an `atom()`, which `read` and `update` keep in `$.state`. The [mods documentation](https://code.claude.com/docs/en/plugins/mods/interface.md#keep-state) states that `$.state` lasts until the session ends or the user runs `/clear`, `/resume` or `/branch`. An export of `evalAtom` alone would therefore hold the current session only, usually 1 to 3 compactions, when ADR-005 needs at least 5 annotated events per group.
+
+ES-016 deferred the export (Option C) until an ADR covers its data flow, because the data leaves the plugin boundary. This is that ADR. It decides where the dataset is kept, what leaves, where it goes, when, and what happens on failure.
 
 ---
 
 ## Decision
 
-### 1. Trigger: an explicit press, every time
+### 1. Source: a log persisted in `$.store`
+
+Each evaluation entry, and each later annotation, is also written to `$.store` under the key `eval-log`, with the same fields and the same 200-entry cap as `evalAtom`. The export and the "Evaluation Data" section read this log. `evalAtom` remains the reactive copy that redraws the pane, and is reloaded from the store when a session starts or is reset.
+
+Writes use `{ ifVersion }` with a bounded retry, because two sessions can write at once. `$.store` is a local JSON file under `~/.claude/plugins/store/`, removed after `cleanupPeriodDays` without use. This adds no collected field.
+
+Entries lost before this change cannot be recovered.
+
+### 2. Trigger: an explicit press, every time
 
 One press of an export button in the pane produces one export. There is no automatic, scheduled or on-exit export, and no remembered consent.
 
-### 2. Destination: a new local file
+### 3. Destination: a new local file
 
 The export is written with `$.fs.write` to:
 
@@ -33,7 +43,7 @@ The export is written with `$.fs.write` to:
 - The write uses `{ ifVersion: 0 }`, so it only ever creates a file and never overwrites one.
 - "Local" means the machine that runs the session. In a cloud session, that is the container.
 
-### 3. Content: an allowlist
+### 4. Content: an allowlist
 
 The file is built field by field. A field added to `EvalEntry` later is not exported until this ADR is amended.
 
@@ -54,22 +64,23 @@ The envelope holds `schema` (`context-optimizer/eval-export-1`), `exportedAtMs`,
 
 `precompute` entries are exported, not filtered. ADR-005 excludes them at analysis time, and the file should stay a faithful copy.
 
-### 4. No network
+### 5. No network
 
 The export path makes no `$.http`, `$.mcp`, `$.process` or model call. The clipboard is not used either (see Alternatives).
 
-### 5. Fail-open
+### 6. Fail-open
 
-Any failure (atom read, missing home, refused write) is caught in the press handler and reported in one short message. It never changes `evalAtom`, never blocks the pane, and never touches the event pipeline.
+Any export failure (store read, missing home, refused write) is caught in the press handler and reported in one short message. It never changes the log, never blocks the pane, and never touches the event pipeline.
 
-### 6. Retention
+### 7. Retention
 
-The plugin never reads, updates or deletes an exported file. Once written, it belongs to the user. An export does not clear `evalAtom`.
+The plugin never reads, updates or deletes an exported file. Once written, it belongs to the user. An export does not clear the log. If a `$.store` write fails, `evalAtom` still holds the entry for the current session.
 
 ---
 
 ## Consequences
 
+- ADR-005 and ES-016 need a correction note on where the data lives.
 - The plugin gains its first file-system write. It is limited to one directory and one function.
 - ADR-002 holds: the file contains integers, booleans, enums and timestamps, with no conversation content. Timestamps do reveal when the user worked, so sharing the file remains the user's decision.
 - Datasets larger than 200 entries can be kept by exporting periodically, then merging on `timestampMs`.
@@ -78,6 +89,8 @@ The plugin never reads, updates or deletes an exported file. Once written, it be
 ---
 
 ## Alternatives Considered
+
+**Exporting `evalAtom` without persisting it.** Rejected. Each file would cover one session, and an unexported session would be lost.
 
 **Clipboard (`$.ui.copy`).** Rejected for this version. Clipboard managers and synchronized clipboards can send the content to other devices, which weakens the "no network" guarantee. The API can also answer `no-clipboard` or `unanswered` in a desktop surface, and the desktop app is this plugin's main target.
 

@@ -9,8 +9,9 @@
 
 ## 1. Current state
 
-- `evalAtom` (`hooks/register.tsx`) has shape `eval-2` and a cap of 200 entries. Every field needed for the export exists, so no schema change is required.
+- `evalAtom` (`hooks/register.tsx`) has shape `eval-2` and a cap of 200 entries. Every field needed for the export exists, but the data is session-scoped, see F3.
 - `ui.render` already reads `evalAtom` fail-open and shows the "Evaluation Data" section when it has entries. The button belongs there.
+- `hooks/` and `src/` contain no `$.store` call.
 - The plugin performs no file-system, process or network call today.
 - Reported baseline: 194 tests pass (ES-017 engineering report). It was not re-run for this analysis, see §4.
 
@@ -30,7 +31,11 @@ Source: the published [type declarations](https://github.com/anthropics/claude-c
 
 **F1 — `compactionId` contains the raw session ID.** It is `${sessionId}:${compactionIndex}`. ES-016 §8 describes all stored fields as "integers, booleans, or enums", which is not accurate for this one. ADR-006 §3 replaces it on export.
 
-**F2 — `compactionId` may not be unique.** `session.start` resets `compactionCount` to 0. If a session restarts under the same ID, its next compaction reuses `:1`, and an annotation would update both entries because the update matches on `compactionId`. This comes from reading the code and was not reproduced. It is outside this story: the export keeps every entry, so duplicates stay visible. It deserves its own story before a verdict is rendered.
+**F2 — `compactionId` may not be unique.** `session.start` resets `compactionCount` to 0. If a session restarts under the same ID, its next compaction reuses `:1`, and an annotation would update both entries because the update matches on `compactionId`. This comes from reading the code and was not reproduced. It becomes more likely once entries persist, so the plan derives the index from the stored log.
+
+**F3 — `evalAtom` does not persist across sessions.** Atoms are kept in `$.state`, which the [mods documentation](https://code.claude.com/docs/en/plugins/mods/interface.md#keep-state) says is lost at session end, `/clear`, `/resume` and `/branch`. ADR-005 (Context), ES-016 §6.2 and §6.3 say the opposite. ES-016 §6.2 also says the store cannot be read externally, while the documentation describes it as a JSON file under `~/.claude/plugins/store/`. Established from the code and documentation, not yet observed in Claude Desktop.
+
+**F4 — `prefsAtom` has the same defect.** The ES-012 "Remember" toggle would not survive a session. Outside this story.
 
 ## 4. Limits of this analysis
 

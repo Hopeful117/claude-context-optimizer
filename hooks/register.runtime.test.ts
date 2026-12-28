@@ -25,6 +25,9 @@ const PANE = {
   },
 } as const;
 
+// The engine refuses a compaction whose messages are empty, on the way in and out.
+const MESSAGES = [{ role: 'user' as const, text: 'hello', toolUses: [] }];
+
 type Harness = {
   /** Last value the plugin successfully wrote to each atom. */
   pane: () => PaneSnapshot;
@@ -75,7 +78,7 @@ function harness(on: On): Harness {
   on('session.start', () => ({ cwd: '/work' }));
   on('session.end', () => ({ sessionId }));
   on('turn.complete', () => ({ text: '' }));
-  on('session.compact', () => (skip ? { skip: 'refused' } : { messages: [] }));
+  on('session.compact', () => (skip ? { skip: 'refused' } : { messages: MESSAGES }));
 
   return {
     pane: () => saved.get('pane') as PaneSnapshot,
@@ -92,7 +95,7 @@ const start = ($: Engine) =>
   $.session.start({ surface: 'desktop', isInteractive: true, cwd: '/work' });
 
 const compact = ($: Engine, trigger: SessionCompactTrigger = 'manual') =>
-  $.session.compact({ trigger, messages: [] });
+  $.session.compact({ trigger, messages: MESSAGES });
 
 const turn = ($: Engine, agentId?: string) =>
   $.turn.complete({

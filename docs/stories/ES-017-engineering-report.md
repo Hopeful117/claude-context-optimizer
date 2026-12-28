@@ -100,6 +100,8 @@ Format `N/D=P%` satisfies ADR-005 amended ES-016 requirement (absolute counts al
 | MRV-ES017-4 | precompute entries excluded from displayed totals |
 | MRV-ES017-5 | evalAtom read failure (simulated) leaves rest of pane unaffected |
 
+Status: covered by `hooks/register.runtime.test.ts`, not confirmed in Claude Desktop. Remaining manual steps: `docs/investigations/MRV-desktop-checklist.md`.
+
 ---
 
 ## Next Steps

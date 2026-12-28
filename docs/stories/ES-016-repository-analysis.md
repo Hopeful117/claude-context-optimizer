@@ -211,19 +211,20 @@ Without a programmatic export (Option C), a reproducible report requires the use
 ## 7. Remaining Runtime Validations
 
 The following MRV items from ES-014/ES-015 have not been confirmed in a live Claude Desktop session:
+They are covered by `hooks/register.runtime.test.ts`; what remains to check by hand is in `docs/investigations/MRV-desktop-checklist.md`.
 
 | ID | Behavior | Story | Status |
 |---|---|---|---|
-| MRV-006 | `evalAtom` entry appended after each compaction — `compactionId` correct | ES-014 | Unconfirmed |
-| MRV-007 | `paneAtom.turnsUntilAnnotation` increments on main-session turns; unchanged on subagent turns | ES-014/015 | Unconfirmed |
-| MRV-008 | Annotation widget appears after compaction; disappears after 👍/👎/— | ES-014 | Unconfirmed |
-| MRV-009 | `turnsUntilAnnotation` in `evalAtom` matches counter at annotation time | ES-014/015 | Unconfirmed |
-| MRV-010 | Annotation atom write failure silently swallowed; pane continues rendering | ES-014 | Unconfirmed |
-| MRV-ES015-1 | Dismiss (—) writes `dismissed` to `evalAtom` | ES-015 | Unconfirmed |
-| MRV-ES015-2 | `dismissed` and `skipped` are distinguishable in evalAtom entries | ES-015 | Unconfirmed |
-| MRV-ES015-3 | Successive compaction leaves first entry as `skipped` | ES-015 | Unconfirmed |
-| MRV-ES015-4 | evalAtom shape `eval-2` clears stale `eval-1` data on first load | ES-015 | Unconfirmed |
-| MRV-ES015-5 | paneAtom shape `pane-5` clears stale `pane-4` data on first load | ES-015 | Unconfirmed |
+| MRV-006 | `evalAtom` entry appended after each compaction — `compactionId` correct | ES-014 | Automated test; not confirmed in Desktop |
+| MRV-007 | `paneAtom.turnsUntilAnnotation` increments on main-session turns; unchanged on subagent turns | ES-014/015 | Automated test; not confirmed in Desktop |
+| MRV-008 | Annotation widget appears after compaction; disappears after 👍/👎/— | ES-014 | Automated test; not confirmed in Desktop |
+| MRV-009 | `turnsUntilAnnotation` in `evalAtom` matches counter at annotation time | ES-014/015 | Automated test; not confirmed in Desktop |
+| MRV-010 | Annotation atom write failure silently swallowed; pane continues rendering | ES-014 | Automated test; not confirmed in Desktop |
+| MRV-ES015-1 | Dismiss (—) writes `dismissed` to `evalAtom` | ES-015 | Automated test; not confirmed in Desktop |
+| MRV-ES015-2 | `dismissed` and `skipped` are distinguishable in evalAtom entries | ES-015 | Automated test; not confirmed in Desktop |
+| MRV-ES015-3 | Successive compaction leaves first entry as `skipped` | ES-015 | Automated test; not confirmed in Desktop |
+| MRV-ES015-4 | evalAtom shape `eval-2` clears stale `eval-1` data on first load | ES-015 | Automated test; not confirmed in Desktop |
+| MRV-ES015-5 | paneAtom shape `pane-5` clears stale `pane-4` data on first load | ES-015 | Automated test; not confirmed in Desktop |
 
 These validations are prerequisites to trusting the data accumulated during the evaluation period.
 

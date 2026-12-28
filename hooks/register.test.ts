@@ -1,9 +1,9 @@
 // Regression tests for ES-013 stabilization.
 //
-// Scope: pure-function behaviors extracted from the session.compact handler
-// and the toggle state contract. SDK-bound handler behaviors (atom reads/writes,
-// $.ui.status calls, next() invocation count) require live Claude Desktop
-// runtime validation — documented at the end of this file.
+// Scope: makeEntry, plus documentation of the handler's logic. Apart from the makeEntry
+// tests, most tests below re-implement that logic inline: they do NOT execute
+// hooks/register.tsx and cannot catch a regression in it.
+// The real handlers and pane are exercised in hooks/register.runtime.test.ts.
 
 import { expect, test } from 'claude-code/testing';
 import { makeEntry } from '../src/metrics/normalize';

@@ -34,7 +34,7 @@ The evaluation log now survives session end, `/clear`, `/resume` and `/branch`, 
 | `claude plugin validate .` | Passed with warnings (no plugin icon, no install line in the README) |
 | TypeScript, against the published SDK declarations | No error in the new files. The remaining errors are in code this story does not touch |
 | `claude plugin test .` (Claude Code 2.1.358) | 224 pass, 0 fail |
-| Same, with PR #26 merged locally | 239 pass, 0 fail |
+| Same, combined with PR #26 | 239 pass, 0 fail |
 | Claude Desktop | **Not run**, see below |
 
 The runtime tests use the SDK test kit, where the store, file writes and home directory are simulated.

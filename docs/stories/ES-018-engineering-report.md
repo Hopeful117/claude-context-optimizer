@@ -3,7 +3,7 @@
 - Story: `docs/stories/ES-018-eval-data-export.md`
 - Date: 2026-12-28
 - Version: v1.0.6
-- Status: **Pending Review**. `claude plugin test .` has not been run on this branch.
+- Status: **Pending Review**
 
 ---
 
@@ -33,12 +33,11 @@ The evaluation log now survives session end, `/clear`, `/resume` and `/branch`, 
 |---|---|
 | `claude plugin validate .` | Passed with warnings (no plugin icon, no install line in the README) |
 | TypeScript, against the published SDK declarations | No error in the new files. The remaining errors are in code this story does not touch |
-| Unit tests, run in Node with a substitute for the SDK test module | pass 218, fail 0 |
-| Real `register.tsx`, run in Node with a hand-made engine | Persistence, reset, export and failure scenarios passed |
-| `claude plugin test .` | **Not run**: hooks modules are disabled in the cloud environment used |
-| Claude Desktop | **Not run** |
+| `claude plugin test .` (Claude Code 2.1.358) | 224 pass, 0 fail |
+| Same, with PR #26 merged locally | 239 pass, 0 fail |
+| Claude Desktop | **Not run**, see below |
 
-The Node runs are not a substitute for the official runner. `hooks/eval-export.runtime.test.ts` has only been type-checked.
+The runtime tests use the SDK test kit, where the store, file writes and home directory are simulated.
 
 ## Manual runtime validation
 

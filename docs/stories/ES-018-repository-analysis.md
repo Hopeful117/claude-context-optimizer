@@ -39,6 +39,6 @@ Source: the published [type declarations](https://github.com/anthropics/claude-c
 
 ## 4. Limits of this analysis
 
-- `claude plugin test .` could not run in the cloud environment used here: hooks modules are disabled by policy. Tests must run on a machine where mods load.
+- `claude plugin test .` could not run in the cloud environment used here: hooks modules are disabled by policy. Tests must run on a machine where mods load. They were later run on one, see the engineering report.
 - The DevLog Story Agent was called first and failed (`PROVIDER_INCOMPLETE_RESPONSE`). The conclusions rely on repository evidence and the SDK declarations only.
 - The MRV items listed in ES-016 §7 remain unconfirmed, so exported data is not yet validated evidence.

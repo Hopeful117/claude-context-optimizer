@@ -22,6 +22,9 @@ const PANE = {
   },
 } as const;
 
+// The engine refuses a compaction whose messages are empty, on the way in and out.
+const MESSAGES = [{ role: 'user' as const, text: 'hello', toolUses: [] }];
+
 function harness(on: On, stored: Record<string, unknown> = {}, home: Record<string, string> = { HOME: '/home/user' }) {
   const h = {
     files: [] as Array<{ path: string; text: string; ifVersion?: number }>,
@@ -46,13 +49,17 @@ function harness(on: On, stored: Record<string, unknown> = {}, home: Record<stri
   on('ui.status', () => ({ value: undefined }));
   on('session.start', () => ({ cwd: '/work' }));
   on('classic.SessionStart', () => ({}));
-  on('session.compact', () => ({ messages: [] }));
+  on('session.compact', () => ({ messages: MESSAGES }));
   return h;
 }
 
 const start = ($: Engine) => $.session.start({ surface: 'desktop', isInteractive: true, cwd: '/work' });
-const compact = ($: Engine) => $.session.compact({ trigger: 'manual', messages: [] });
-const press = async ($: Engine) => (await $.ui.mount(PANE)).press({ key: 'export-eval' });
+const compact = ($: Engine) => $.session.compact({ trigger: 'manual', messages: MESSAGES });
+const press = async ($: Engine) => {
+  const ui = await $.ui.mount(PANE);
+  await ui.press({ key: 'export-eval' });
+  await ui.unmount(); // a pane can only be mounted once at a time
+};
 
 const STORED = {
   'eval-log': {
@@ -103,7 +110,7 @@ test('ES-018: a store failure does not block compaction, and the export reports 
   const h = harness(on);
   await start($);
   h.denyStoreWrites = true;
-  expect(await compact($)).toEqual({ messages: [] });
+  expect(await compact($)).toEqual({ messages: MESSAGES });
   await press($);
   expect(h.files).toEqual([]);
   expect(h.toasts).toEqual(['Evaluation export failed: evaluation data could not be read']);

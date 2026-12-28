@@ -371,6 +371,9 @@ export const register: Register = (on) => {
     // Delegate to SDK (with potentially augmented instructions).
     const result = await next(eventToPass);
 
+    // A skipped compaction did not happen: nothing to count, evaluate or annotate.
+    if ('skip' in result) return result;
+
     // --- Post-compaction state update ---
     // wasGuided reflects actual injection success: true only when composeInstructions
     // succeeded and a new event object was passed to next(). If shouldGuide was true
@@ -410,8 +413,18 @@ export const register: Register = (on) => {
       await update($, historyAtom, h => appendEntry(recordCompaction(h), entry));
 
       // ES-014: append eval entry and mark annotation pending.
-      const compactionIndex = snap.compactionCount + 1;
-      const compactionId = `${snap.sessionId ?? ''}:${compactionIndex}`;
+      // session.start also fires when the module reloads: compactionCount restarts at 0
+      // while evalAtom keeps this session's entries. Number after the highest index
+      // already logged, so a compactionId is never reused.
+      const idPrefix = `${snap.sessionId ?? ''}:`;
+      const evalLog = await read($, evalAtom);
+      const lastIndex = evalLog.entries.reduce(
+        (max, e) => e.compactionId.startsWith(idPrefix)
+          ? Math.max(max, Number(e.compactionId.slice(idPrefix.length)) || 0)
+          : max,
+        snap.compactionCount,
+      );
+      const compactionId = `${idPrefix}${lastIndex + 1}`;
       const evalEntry: EvalEntry = {
         compactionId,
         wasGuided,
@@ -585,6 +598,7 @@ export const register: Register = (on) => {
             <Text bold>Compaction Guidance <Text dimColor>(prototype)</Text></Text>
             <Box flexDirection="row">
               <Button
+                key="guide-toggle"
                 onPress={toggleGuide}
                 variant={snap.guideEnabled ? 'primary' : undefined}
               >
@@ -630,7 +644,7 @@ export const register: Register = (on) => {
               <Text bold>Last compaction</Text>
               <Box flexDirection="row">
                 <Text dimColor>  Summary useful?  </Text>
-                <Button onPress={() => {
+                <Button key="annotate-positive" onPress={() => {
                   const id = snap.pendingAnnotationId!;
                   const turns = snap.turnsUntilAnnotation;
                   void update($, evalAtom, log => ({
@@ -642,7 +656,7 @@ export const register: Register = (on) => {
                   void update($, paneAtom, m => ({ ...m, pendingAnnotationId: null })).catch(() => {});
                 }}>👍</Button>
                 <Text>  </Text>
-                <Button onPress={() => {
+                <Button key="annotate-negative" onPress={() => {
                   const id = snap.pendingAnnotationId!;
                   const turns = snap.turnsUntilAnnotation;
                   void update($, evalAtom, log => ({
@@ -654,7 +668,7 @@ export const register: Register = (on) => {
                   void update($, paneAtom, m => ({ ...m, pendingAnnotationId: null })).catch(() => {});
                 }}>👎</Button>
                 <Text>  </Text>
-                <Button onPress={() => {
+                <Button key="annotate-dismiss" onPress={() => {
                   const id = snap.pendingAnnotationId!;
                   void update($, evalAtom, log => ({
                     ...log,

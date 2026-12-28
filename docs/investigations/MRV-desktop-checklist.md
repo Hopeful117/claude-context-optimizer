@@ -38,3 +38,5 @@ which go to `$.state`, and the
 If steps 7 and 8 confirm it, the evaluation log cannot reach 5 annotated events per group across
 sessions, and "Remember" (ES-012) does not remember. Fixing it means saving to `$.store`, which is a
 design change to approve separately.
+
+> **Since ES-018 (v1.0.6):** the evaluation log is also kept in `$.store`, so "Evaluation Data" should survive `/clear` and a restart. The "Remember" preference is unchanged.

@@ -8,7 +8,7 @@ This file provides authoritative project context for AI coding assistants (Claud
 
 A **Claude Code plugin** (mod) that renders a live context-window dashboard inside the Claude Desktop app. It observes session events (`session.start`, `turn.complete`, `session.measure`, `session.compact`) and displays context fill, token breakdown, cache diagnostics, advisor recommendations, and compaction guidance controls in a persistent side pane.
 
-**Current version:** v1.0.5 (ES-017 — Evaluation Data Display)
+**Current version:** v1.0.6 (ES-018 — Evaluation Data Persistence and Export)
 
 ---
 
@@ -17,7 +17,7 @@ A **Claude Code plugin** (mod) that renders a live context-window dashboard insi
 - **Language:** TypeScript (strict)
 - **Runtime:** Claude Code plugin SDK (`claude-code` package)
 - **Rendering:** JSX via the SDK's `$.ui` surface (Pane, Button, Box, Text components)
-- **Persistence:** `$.store` via typed `atom()` calls — no external DB, no network
+- **Persistence:** `atom()` values last for the session only (`$.state`). The evaluation log is also kept in `$.store` (ADR-006). No external DB, no network
 - **Tests:** Vitest
 - **Build:** TypeScript compiler (`tsc`)
 
@@ -36,6 +36,8 @@ src/
   metrics/           # Normalization, history, bounded ring-buffer
   advisor/           # Deterministic recommendation engine (heuristic rules)
   guide/             # Compaction guidance template + instruction composer
+  eval/              # Evaluation log persistence in $.store
+  export/            # Evaluation data export to a local JSON file
   pane/              # Fill trend calculation, evidence formatting
   perf/              # In-memory timing accumulator
 
@@ -91,7 +93,8 @@ DevLog configuration is in `TOOLS.md` (this repository's DevLog project slug: `c
 - **ES-014** merged (v1.0.3) — Evaluation Data Collection (`evalAtom`, annotation widget, ADR-005 implementation). ✅
 - **ES-015** merged (v1.0.4) — Evaluation Signal Reliability (`turnsUntilAnnotation`, `dismissed`, ADR-005 amendment). ✅
 - **ES-016** merged (v1.0.4) — Comparative Evaluation Readiness (ADR-005 comparative decision grid, formal metric definitions, evaluation protocol, results template). ✅
-- **ES-017** in progress (v1.0.5) — Evaluation Data Display (in-pane evalAtom aggregate stats).
+- **ES-017** merged (v1.0.5) — Evaluation Data Display (in-pane evalAtom aggregate stats). ✅
+- **ES-018** in review (v1.0.6) — Evaluation Data Persistence and Export (`$.store` log, user-triggered JSON export, ADR-006).
 
 ---
 

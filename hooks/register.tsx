@@ -1,5 +1,5 @@
 import { atom, read, update } from 'claude-code';
-import type { Register } from 'claude-code';
+import type { EngineInterface, Register } from 'claude-code';
 import type { PaneSnapshot, EvalLog, EvalEntry } from '../types';
 import type { MetricsHistory } from '../src/metrics/types';
 import { composeInstructions } from '../src/guide/instructions';
@@ -10,6 +10,8 @@ import { recordTiming, getAllStats } from '../src/perf/timing';
 import { contextTrend } from '../src/pane/trend';
 import { evidenceLine } from '../src/pane/format';
 import { computeEvalSummary } from '../src/pane/eval-summary';
+import { EVAL_STORE_KEY, mergeLogs, nextCompactionIndex, syncEvalLog } from '../src/eval/eval-store';
+import { runEvalExport } from '../src/export/eval-export';
 
 const PANE = 'context-optimizer';
 
@@ -67,6 +69,7 @@ const historyAtom = atom(
 );
 
 // Bounded evaluation log — one entry per compaction event (ES-014/ES-015).
+// Atoms last for the session only: $.store holds the lasting copy (ES-018, ADR-006).
 // turnsUntilAnnotation: turns from compaction to annotation click (null if no annotation).
 // userAnnotation: positive/negative = rated; dismissed = explicit "—"; skipped = never reached.
 // Shape eval-2: turnsToResumption renamed turnsUntilAnnotation, dismissed added (ES-015).
@@ -118,6 +121,35 @@ function shortTok(v: number | null): string {
   return v.toString();
 }
 
+// --- Evaluation log persistence (ES-018, ADR-006) ---
+
+/** Merges evalAtom with the log kept in $.store, both ways. Rejects when the store fails. */
+async function syncEval($: EngineInterface): Promise<EvalLog> {
+  const synced = await syncEvalLog({
+    read: () => $.store.get(EVAL_STORE_KEY),
+    readVersioned: () => $.store.get(EVAL_STORE_KEY, { isVersioned: true }),
+    write: (value, ifVersion) => $.store.set(EVAL_STORE_KEY, value, { ifVersion }),
+  }, await read($, evalAtom));
+  // Merge again: the atom may have changed while the store was being written.
+  await update($, evalAtom, log => mergeLogs(synced, log));
+  return synced;
+}
+
+/** Exports the log to a new local file, on an explicit press only. Never throws. */
+async function exportEval($: EngineInterface): Promise<void> {
+  const result = await runEvalExport({
+    readLog: () => syncEval($),
+    home: async () => (await $.env.get('HOME')) || (await $.env.get('USERPROFILE')),
+    now: () => $.clock.now(),
+    writeNew: (path, text) => $.fs.write(path, text, { ifVersion: 0 }),
+  });
+  try {
+    $.ui.toast(result.ok
+      ? `Exported ${result.count} evaluation entr${result.count === 1 ? 'y' : 'ies'} to ${result.path}`
+      : `Evaluation export failed: ${result.reason}`);
+  } catch { /* ignore feedback-only failure */ }
+}
+
 // --- Event handlers ---
 
 export const register: Register = (on) => {
@@ -167,6 +199,13 @@ export const register: Register = (on) => {
     } finally {
       recordTiming('session.start', Date.now() - t0);
     }
+    await syncEval($).catch(() => {});
+    return next(event);
+  });
+
+  // ES-018: these three reset atoms to their defaults without firing session.start.
+  on('classic.SessionStart', { source: ['clear', 'resume', 'fork'] }, async ($, event, next) => {
+    await syncEval($).catch(() => {});
     return next(event);
   });
 
@@ -413,18 +452,10 @@ export const register: Register = (on) => {
       await update($, historyAtom, h => appendEntry(recordCompaction(h), entry));
 
       // ES-014: append eval entry and mark annotation pending.
-      // session.start also fires when the module reloads: compactionCount restarts at 0
-      // while evalAtom keeps this session's entries. Number after the highest index
-      // already logged, so a compactionId is never reused.
-      const idPrefix = `${snap.sessionId ?? ''}:`;
-      const evalLog = await read($, evalAtom);
-      const lastIndex = evalLog.entries.reduce(
-        (max, e) => e.compactionId.startsWith(idPrefix)
-          ? Math.max(max, Number(e.compactionId.slice(idPrefix.length)) || 0)
-          : max,
-        snap.compactionCount,
+      const compactionIndex = nextCompactionIndex(
+        await read($, evalAtom), snap.sessionId ?? '', snap.compactionCount,
       );
-      const compactionId = `${idPrefix}${lastIndex + 1}`;
+      const compactionId = `${snap.sessionId ?? ''}:${compactionIndex}`;
       const evalEntry: EvalEntry = {
         compactionId,
         wasGuided,
@@ -440,6 +471,7 @@ export const register: Register = (on) => {
         return { ...log, entries };
       });
       await update($, paneAtom, m => ({ ...m, pendingAnnotationId: compactionId, turnsUntilAnnotation: 0 }));
+      await syncEval($).catch(() => {});
 
       $.ui.status(`ctx:${wasGuided ? 'guided-' : ''}compacted(${event.trigger})`);
     } catch {
@@ -652,7 +684,7 @@ export const register: Register = (on) => {
                     entries: log.entries.map(e =>
                       e.compactionId === id ? { ...e, userAnnotation: 'positive' as const, turnsUntilAnnotation: turns } : e
                     ),
-                  })).catch(() => {});
+                  })).then(() => syncEval($)).catch(() => {});
                   void update($, paneAtom, m => ({ ...m, pendingAnnotationId: null })).catch(() => {});
                 }}>👍</Button>
                 <Text>  </Text>
@@ -664,7 +696,7 @@ export const register: Register = (on) => {
                     entries: log.entries.map(e =>
                       e.compactionId === id ? { ...e, userAnnotation: 'negative' as const, turnsUntilAnnotation: turns } : e
                     ),
-                  })).catch(() => {});
+                  })).then(() => syncEval($)).catch(() => {});
                   void update($, paneAtom, m => ({ ...m, pendingAnnotationId: null })).catch(() => {});
                 }}>👎</Button>
                 <Text>  </Text>
@@ -675,7 +707,7 @@ export const register: Register = (on) => {
                     entries: log.entries.map(e =>
                       e.compactionId === id ? { ...e, userAnnotation: 'dismissed' as const } : e
                     ),
-                  })).catch(() => {});
+                  })).then(() => syncEval($)).catch(() => {});
                   void update($, paneAtom, m => ({ ...m, pendingAnnotationId: null })).catch(() => {});
                 }}>—</Button>
               </Box>
@@ -746,6 +778,11 @@ export const register: Register = (on) => {
                   </Text>
                 </>
               )}
+              {/* ES-018: explicit export to a new local file (ADR-006) */}
+              <Box flexDirection="row">
+                <Button key="export-eval" onPress={() => exportEval($)}>Export JSON</Button>
+                <Text dimColor>{'  Saves a local file, nothing is sent'}</Text>
+              </Box>
             </Box>
           )}
 

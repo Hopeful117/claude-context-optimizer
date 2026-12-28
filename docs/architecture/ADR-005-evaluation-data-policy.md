@@ -211,3 +211,9 @@ Three additional gaps were identified:
 **Protocol document:** `docs/investigations/ES-016-comparative-evaluation-protocol.md`
 
 **Results template:** `docs/investigations/ES-016-evaluation-results-template.md`
+
+---
+
+## Correction — ES-018 (2026-12-28)
+
+The Context section says that `historyAtom` persists in `$.store`, and the decision relies on `evalAtom` doing the same. Neither did: atoms are kept in `$.state`, which lasts for the session only. Since ES-018, the evaluation log is also kept in `$.store`, as decided in [ADR-006](ADR-006-evaluation-data-export.md). `historyAtom` remains session-only. The signals, metrics and Go/No-Go criteria are unchanged.

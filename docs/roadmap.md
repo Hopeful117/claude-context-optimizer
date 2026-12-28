@@ -35,7 +35,9 @@ Confirmed: Mod loads on Claude Desktop Code tab; all core metrics available; Pan
 - **ES-014**: Evaluation Data Collection — `evalAtom`, annotation widget, compact history fields. v1.0.3. ✅
 - **ES-015**: Evaluation Signal Reliability — `turnsToResumption` → `turnsUntilAnnotation` (accurate semantics), `'dismissed'` annotation value, ADR-005 amendment. v1.0.4. ✅
 - **ES-016**: Comparative Evaluation Readiness — ADR-005 comparative decision grid, formal metric definitions (`response_rate`, `satisfaction_rate`, `dismissal_rate`, `missing_rate`), `INSUFFICIENT EVIDENCE` verdict, evaluation protocol, results template. ✅
-- **ES-017**: Evaluation Data Display — in-pane read-only aggregate summary of `evalAtom` (counts per group, response rate, satisfaction rate). v1.0.5. ← _current_
+- **ES-017**: Evaluation Data Display — in-pane read-only aggregate summary of `evalAtom` (counts per group, response rate, satisfaction rate). v1.0.5. ✅
+- **ADR-006**: Evaluation Data Persistence and User-Triggered Export. Status: **Accepted** (2026-12-28). ✅
+- **ES-018**: Evaluation Data Persistence and Export — evaluation log kept in `$.store` across sessions, "Export JSON" button. v1.0.6. ← _current_
 
 **Phase 3 exit gate:** ADR-004 accepted ✅, H1 validated ✅, code stabilized (ES-013) ✅ — Go/No-Go verdict blocked on evaluation data accumulation (ES-014/ES-015/ES-016).
 

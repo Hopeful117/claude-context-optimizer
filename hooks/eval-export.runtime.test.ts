@@ -29,7 +29,8 @@ function harness(on: On, stored: Record<string, unknown> = {}, home: Record<stri
     denyStoreWrites: false,
     denyFileWrites: false,
   };
-  on('store.set', ($, e, next) => (h.denyStoreWrites ? { deny: 'simulated store failure' } : next(e)));
+  // The matcher is required: mock.store registers the bare 'store.set'.
+  on('store.set', { key: 'eval-log' }, ($, e, next) => (h.denyStoreWrites ? { deny: 'simulated store failure' } : next(e)));
   mock.store(on, stored);
   mock.env(on, home);
   mock.clock(on, { now: 1700000000000 });
